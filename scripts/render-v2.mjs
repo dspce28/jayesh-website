@@ -19,7 +19,7 @@ const wa = (text) => `https://wa.me/${c.contact.whatsapp}?text=${encodeURICompon
 const tilt = (i, max = 3) => (((i * 37) % 7) - 3) * (max / 3);
 
 // Hand-drawn squiggle used as a divider; it draws itself when scrolled into view.
-const squiggle = (id) => `
+const squiggle = () => `
     <div class="squiggle" aria-hidden="true" data-reveal>
       <svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path pathLength="1" d="M0 30 C 50 0, 100 60, 150 30 S 250 0, 300 30 S 400 60, 450 30 S 550 0, 600 30 S 700 60, 750 30 S 850 0, 900 30 S 1000 60, 1050 30 S 1150 0, 1200 30" /></svg>
     </div>`;
