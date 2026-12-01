@@ -263,7 +263,7 @@ function start(gl) {
     W = r.width; H = r.height;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
-    S = Math.min(st.width * 0.98, st.height, 720);
+    S = Math.min(st.width * 0.98, st.height * 0.9, 720); // leave headroom for the bubble
     cx = st.left + st.width / 2 - (r.left + W / 2);
     cy = -H / 2 + (r.bottom - st.bottom) + S / 2; // face sits on the desk
     gl.viewport(0, 0, canvas.width, canvas.height);
