@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // v2 is a separate static site (own Vercel project, root directory v2).
+    "v2/**",
   ]),
 ]);
 

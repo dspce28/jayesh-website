@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Jayesh Bhai · Jayesh Adhikari Films</title>
+  <meta name="description" content="Jayesh Adhikari, creative director, filmmaker, videographer and editor from Ahmedabad. Pull his face, then book a shoot." />
+  <meta name="theme-color" content="#f3e9d7" />
+  <meta property="og:title" content="Jayesh Bhai · Jayesh Adhikari Films" />
+  <meta property="og:description" content="Creative director, filmmaker, videographer and editor from Ahmedabad. Go on, pull his face." />
+  <meta property="og:image" content="/media/calm.webp" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23191714'/%3E%3Ctext x='32' y='43' font-family='Arial Black,Arial' font-weight='900' font-size='28' text-anchor='middle' fill='%23f2b53a'%3EJA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/media/calm.webp" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="slate"><span class="slate-top"></span><b>Jayesh Bhai</b><small>Scene 1 · Take <span id="loader-take">1</span></small></div>
+  </div>
+
+  <header class="top">
+    <a class="logo" href="#top" aria-label="Jayesh Adhikari Films, home">JA</a>
+    <nav aria-label="Main">
+      <a href="#films">Films</a>
+      <a href="#contact">Contact</a>
+      <a href="https://jayesh-website.vercel.app" class="classic">Classic site ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Ahmedabad · Creative director · Filmmaker</p>
+        <h1 class="name"><span>Jayesh</span><span class="bhai">Bhai</span></h1>
+        <p class="bio">Writes it, shoots it, cuts it. Short films, ad films and corporate stories for brands and people across India.
+          <em>Go on, pull his face. He has survived worse on set.</em></p>
+
+        <dl class="stats">
+          <div><dt>Festival films</dt><dd>15+</dd></div>
+          <div><dt>Awards</dt><dd>5</dd></div>
+          <div class="live"><dt>Takes on this face</dt><dd id="takes">0</dd></div>
+        </dl>
+
+        <div class="patience" aria-live="polite">
+          <div class="patience-label"><span>Director's patience</span><span id="mood">Calm</span></div>
+          <div class="patience-bar"><i id="patience"></i></div>
+        </div>
+
+        <div class="cta">
+          <a class="btn primary" href="https://wa.me/917698363615?text=Hi%20Jayesh%20Bhai%2C%20I%20want%20to%20book%20a%20shoot." target="_blank" rel="noopener">Book a shoot on WhatsApp</a>
+          <a class="btn" href="https://www.instagram.com/jayesh_adhikari/" target="_blank" rel="noopener">Instagram</a>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="rays" aria-hidden="true"></div>
+        <canvas id="face" aria-label="Cartoon of Jayesh Adhikari. Drag his face to stretch it; arrow keys pull too." role="img" tabindex="0"></canvas>
+        <img class="still" id="still" src="/media/calm.webp" alt="Cartoon of Jayesh Adhikari" width="820" height="820" />
+        <p class="bubble" id="bubble" role="status"></p>
+        <div class="steam" id="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="desk" aria-hidden="true"><span>Director · Jayesh Adhikari Films</span></div>
+        <div class="sign" id="sign" aria-hidden="true">
+          <b>PACK-UP!</b>
+          <span>Director is on chai break.</span>
+          <small>Back in <i id="countdown">3</i>…</small>
+        </div>
+        <p class="hint" id="hint" aria-hidden="true"><span>Pinch &amp; pull his face</span></p>
+      </div>
+    </section>
+
+    <section class="films" id="films" aria-labelledby="films-title">
+      <h2 id="films-title">Now showing</h2>
+      <ul class="reel">
+        <li><a href="https://www.youtube.com/watch?v=dUw5-fYwmoE" target="_blank" rel="noopener"><img src="/films/dUw5-fYwmoE.webp" alt="" loading="lazy" width="640" height="360" /><b>Haji</b><span>2017 · Director · 3rd prize, #ACutBeyond</span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=oToYdnvwIDQ" target="_blank" rel="noopener"><img src="/films/oToYdnvwIDQ.webp" alt="" loading="lazy" width="640" height="360" /><b>Rukh</b><span>2019 · Director</span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=LF9xr7fJl30" target="_blank" rel="noopener"><img src="/films/LF9xr7fJl30.webp" alt="" loading="lazy" width="640" height="360" /><b>Restart</b><span>2025 · Filmmaker</span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=CMxincJYyqg" target="_blank" rel="noopener"><img src="/films/CMxincJYyqg.webp" alt="" loading="lazy" width="640" height="360" /><b>Sakshi Chandraakar</b><span>2025 · Testimonial film</span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=offnAqGCUt4" target="_blank" rel="noopener"><img src="/films/offnAqGCUt4.webp" alt="" loading="lazy" width="640" height="360" /><b>60 Years of Shree Santram Hospital</b><span>2018 · Documentary</span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=qLHBmT04MUQ" target="_blank" rel="noopener"><img src="/films/qLHBmT04MUQ.webp" alt="" loading="lazy" width="640" height="360" /><b>Jayesh Adhikari Films</b><span>2025 · Studio ident</span></a></li>
+      </ul>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Lights. Camera. <span>Your brief.</span></h2>
+      <p>Ad film, corporate film, short film or reels. Tell Jayesh Bhai what you need and he'll come back with a plan, not a quote sheet.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://wa.me/917698363615" target="_blank" rel="noopener">WhatsApp +91 76983 63615</a>
+        <a class="btn" href="mailto:jayesh.adhikari5@gmail.com">jayesh.adhikari5@gmail.com</a>
+        <a class="btn" href="https://www.youtube.com/@jayeshadhikarifilms" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>© Jayesh Adhikari Films, Ahmedabad</span>
+    <a href="https://jayesh-website.vercel.app">Prefer it serious? Classic site ↗</a>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
