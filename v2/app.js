@@ -11,19 +11,43 @@ const LINES = {
     "Ye scene script mein nahi tha.",
     "Dheere! Continuity hai, bhai.",
     "Haan haan, close-up ready hai.",
+    "Gaal nahi, frame pakdo!",
+    "Ek aur take? Chalo, theek hai.",
+    "Itna pyaar? Sirf ek retake ke liye?",
+    "Aaram se, yahi chehra meri USP hai.",
+    "Boom mic idhar hai, chehra nahi!",
+    "Arre, lighting set ki thi maine!",
+    "Rolling… sound… pull mat karo!",
+    "Director ka chehra hai, rubber band nahi.",
   ],
   strong: [
     "CUT! CUT! Retake!",
     "Bhai, ye VFX budget mein nahi hai!",
     "Itna stretch toh timeline bhi nahi hota.",
+    "Ab wide-angle lens ki zaroorat hi nahi.",
+    "Anamorphic mode on ho gaya, ji.",
+    "Mera chehra 16:9 se 21:9 ho gaya!",
+    "Ye toh slow-motion mein bhi dard deta hai.",
+    "Stunt double kahan hai?!",
+    "Isko kehte hain dramatic zoom.",
+    "Bas karo, poster ke liye face chahiye!",
+    "Ye shot festival mein jayega, pakka.",
     "Beard is not in the edit, please.",
   ],
   tense: [
     "Last warning. Agle take pe pack-up.",
     "Producer ko bulaun?",
     "Patience ka render fail ho raha hai…",
+    "Mera BP ab colour grade ho raha hai.",
+    "Ek aur pull, aur main walk-out karunga.",
+    "Assistant! Meri chai lao, abhi!",
   ],
-  back: ["Okay okay. Take 2. Rolling!", "Chai done. Camera rolling.", "Fresh face, fresh take."],
+  back: [
+    "Okay okay. Take 2. Rolling!",
+    "Chai ho gayi. Ab pyaar se, haan?",
+    "Fresh face, fresh take.",
+    "Makeup touch-up done. Action!",
+  ],
 };
 
 // Feel. Units are "face widths" and seconds.
@@ -58,7 +82,23 @@ let takes = Number(store.get("jb-takes", 0)) || 0;
 takesEl.textContent = takes;
 $("loader-take").textContent = takes + 1;
 
-const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+// Each kind of line is dealt from a shuffled deck, so nothing repeats until
+// every line of that kind has been said, and never twice in a row.
+const decks = {};
+let lastLine = "";
+function line(kind) {
+  let deck = decks[kind];
+  if (!deck || !deck.length) {
+    deck = decks[kind] = [...LINES[kind]];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    if (deck.length > 1 && deck[deck.length - 1] === lastLine) [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]];
+  }
+  lastLine = deck.pop();
+  return lastLine;
+}
 let bubbleTimer = 0;
 function say(text, ms = 1900) {
   bubble.textContent = text;
@@ -111,7 +151,7 @@ function fallback() {
     patience = Math.min(1, patience + 0.2);
     renderPatience();
     still.src = EXPRESSIONS.laugh;
-    say(pick(patience > 0.6 ? LINES.tense : LINES.light));
+    say(line(patience > 0.6 ? "tense" : "light"));
     clearTimeout(t);
     t = setTimeout(() => (still.src = EXPRESSIONS.calm), 1200);
     if (patience >= 1) { patience = 0; setTimeout(renderPatience, 1200); }
@@ -371,9 +411,9 @@ function start(gl) {
     patience = Math.min(1, patience + 0.07 + 0.14 * s);
     renderPatience();
     if (patience >= 1) { burst(); return; }
-    if (patience > 0.65) { setFace("shock", 1600); say(pick(LINES.tense)); }
-    else if (s > 0.5) { setFace("shock", 700); setTimeout(() => state === "idle" && setFace("laugh", 1500), 700); say(pick(LINES.strong)); }
-    else { setFace("laugh", 1700); say(pick(LINES.light)); }
+    if (patience > 0.65) { setFace("shock", 1600); say(line("tense")); }
+    else if (s > 0.5) { setFace("shock", 700); setTimeout(() => state === "idle" && setFace("laugh", 1500), 700); say(line("strong")); }
+    else { setFace("laugh", 1700); say(line("light")); }
   }
 
   // ---------- the blow-up ----------
@@ -421,7 +461,7 @@ function start(gl) {
       scale = 1; yOff = -1.05; yOffV = 0;
       disp.fill(0); vel.fill(0);
       setFace("laugh", 1800);
-      setTimeout(() => say(pick(LINES.back)), 350);
+      setTimeout(() => say(line("back")), 350);
     }, 1000);
   }
 

@@ -35,12 +35,12 @@ const showreel = clipFiles.map((f, i) => ({ label: v1[i] ?? f, base: `${CLASSIC}
 
 const html = `
     <!-- Funky divider: two warning tapes crossing -->
-    <div class="tapes">
+    <div class="tapes alt">
       ${tape(c.formats, "tape-a")}
       ${tape(c.workedWith.map((n) => `Worked with ${n}`), "tape-b")}
     </div>
 
-    <section class="numbers" aria-label="In numbers">
+    <section class="numbers alt" aria-label="In numbers">
       ${c.stats
         .map(
           (s, i) => `<div class="num" data-reveal style="--r:${tilt(i, 2)}deg">
@@ -51,7 +51,7 @@ const html = `
         .join("\n      ")}
     </section>
 
-    <section class="about" id="about" aria-labelledby="about-title">
+    <section class="about alt" id="about" aria-labelledby="about-title">
       <div class="about-copy" data-reveal>
         <p class="kicker">Meet the director</p>
         <h2 id="about-title">${esc(c.about.heading)}</h2>
@@ -69,9 +69,9 @@ const html = `
       </div>
     </section>
 ${squiggle()}
-    <section class="services" id="work" aria-labelledby="services-title">
-      <p class="kicker">What Jayesh Bhai does</p>
-      <h2 id="services-title">Seven ways to <span>roll camera</span></h2>
+    <section class="services alt" id="work" aria-labelledby="services-title">
+      <p class="kicker">Services</p>
+      <h2 id="services-title">Kya kya karte hain <span>Jayesh Bhai?</span></h2>
       <ul class="tickets">
         ${c.services
           .map(
@@ -88,8 +88,8 @@ ${squiggle()}
 
     <section class="showreel" aria-labelledby="reel-title">
       <div class="showreel-copy" data-reveal>
-        <p class="kicker">Now playing on Channel JA</p>
-        <h2 id="reel-title">The <span>showreel</span> TV</h2>
+        <p class="kicker">Showreel · Channel JA</p>
+        <h2 id="reel-title">Showreel <span>chalu hai!</span></h2>
         <p>Bits from ad films, story films, an AI short and a South Africa travel shoot. Press the knob to change the channel.</p>
       </div>
       <div class="tv" data-reveal>
@@ -107,8 +107,8 @@ ${squiggle()}
     </section>
 
     <section class="films" id="films" aria-labelledby="films-title">
-      <p class="kicker">Now showing</p>
-      <h2 id="films-title">Films &amp; <span>work</span></h2>
+      <p class="kicker">Films &amp; work</p>
+      <h2 id="films-title">Picture abhi <span>baaki hai</span></h2>
       <ul class="reel">
         ${c.projects
           .map(
@@ -127,9 +127,9 @@ ${squiggle()}
       <p class="films-more"><a class="btn" href="${esc(c.contact.youtube)}" target="_blank" rel="noopener">More on YouTube ↗</a> <a class="btn" href="${esc(c.contact.portfolio)}" target="_blank" rel="noopener">Full portfolio (Drive) ↗</a></p>
     </section>
 
-    <section class="awards" id="awards" aria-labelledby="awards-title">
-      <p class="kicker">Trophy shelf</p>
-      <h2 id="awards-title">Awards, selections &amp; <span>press</span></h2>
+    <section class="awards alt" id="awards" aria-labelledby="awards-title">
+      <p class="kicker">Awards, selections &amp; press</p>
+      <h2 id="awards-title">Trophy wala <span>shelf</span></h2>
       <ul class="shelf">
         ${c.recognition
           .map(
@@ -147,8 +147,8 @@ ${squiggle()}
     </section>
 ${squiggle()}
     <section class="journey" id="journey" aria-labelledby="journey-title">
-      <p class="kicker">The road so far</p>
-      <h2 id="journey-title">From stage to <span>screen</span></h2>
+      <p class="kicker">Journey</p>
+      <h2 id="journey-title">Stage se <span>screen tak</span></h2>
       <ol class="road">
         ${c.journey
           .map(
@@ -164,7 +164,7 @@ ${squiggle()}
 
     <section class="gallery" id="gallery" aria-labelledby="gallery-title">
       <p class="kicker">Behind the scenes</p>
-      <h2 id="gallery-title">The <span>photo wall</span></h2>
+      <h2 id="gallery-title">Set ki <span>yaadein</span></h2>
       <div class="tabs" role="toolbar" aria-label="Filter photos">
         ${c.galleryChapters
           .map((g, i) => `<button type="button" data-chapter="${g.id}" aria-pressed="${i === 0}">${esc(g.label)} <small>${g.id === "all" ? c.gallery.length : c.gallery.filter((x) => x.chapter === g.id).length}</small></button>`)
@@ -184,10 +184,10 @@ ${squiggle()}
       </ul>
     </section>
 
-    <section class="kit" aria-labelledby="kit-title">
+    <section class="kit sunny" aria-labelledby="kit-title">
       <div data-reveal>
-        <p class="kicker">In the edit suite</p>
-        <h2 id="kit-title">The <span>mixing desk</span></h2>
+        <p class="kicker">Tools</p>
+        <h2 id="kit-title">Edit suite ke <span>hathiyaar</span></h2>
         <p>The tools he cuts, grades, animates and mixes with.</p>
       </div>
       <ul class="faders">
@@ -204,9 +204,9 @@ ${squiggle()}
       </ul>
     </section>
 
-    <section class="process" aria-labelledby="process-title">
-      <p class="kicker">How a project rolls</p>
-      <h2 id="process-title">Shot list for <span>your film</span></h2>
+    <section class="process alt" aria-labelledby="process-title">
+      <p class="kicker">How it works</p>
+      <h2 id="process-title">Film kaise <span>banegi?</span></h2>
       <div class="process-grid">
         <ol class="shots">
           ${c.steps
@@ -223,8 +223,8 @@ ${squiggle()}
     </section>
 
     <section class="faq" aria-labelledby="faq-title">
-      <p class="kicker">Questions people ask</p>
-      <h2 id="faq-title">Arre, <span>but…</span></h2>
+      <p class="kicker">FAQ</p>
+      <h2 id="faq-title">Sawaal? <span>Jawaab!</span></h2>
       <div class="qa">
         ${c.faq.map((f) => `<details data-reveal><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("\n        ")}
       </div>
@@ -237,13 +237,13 @@ ${squiggle()}
       </blockquote>
     </section>
 
-    <section class="contact" id="contact" aria-labelledby="contact-title">
+    <section class="contact alt" id="contact" aria-labelledby="contact-title">
       <svg class="spin-badge" viewBox="0 0 200 200" aria-hidden="true">
         <defs><path id="ring" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" /></defs>
         <text><textPath href="#ring">BOOK JAYESH BHAI ✦ ROLL CAMERA ✦ BOOK JAYESH BHAI ✦ ROLL CAMERA ✦</textPath></text>
         <text x="100" y="114" text-anchor="middle" class="spin-mid">🎬</text>
       </svg>
-      <h2 id="contact-title">Lights. Camera. <span>Your brief.</span></h2>
+      <h2 id="contact-title">Lights. Camera. <span>Aapka brief!</span></h2>
       <p>Ad film, corporate film, short film or reels. Tell Jayesh Bhai what you need and he'll come back with a plan and a clear quote.</p>
       <div class="cta">
         <a class="btn primary" href="${wa("Hi Jayesh Bhai, I want to book a shoot.")}" target="_blank" rel="noopener">WhatsApp ${esc(c.contact.phone)}</a>

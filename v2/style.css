@@ -19,6 +19,7 @@
   --card: #24211d;
   --card-line: rgb(243 233 215 / 0.25);
   --logo-fg: var(--mustard);
+  --alt: #fffaf0; --alt-ink: #191714; --alt-ink-2: #4a443b;
   --display: "Anton", "Arial Narrow", Impact, sans-serif;
   --body: "Bricolage Grotesque", system-ui, sans-serif;
   color-scheme: light;
@@ -304,6 +305,7 @@ img { display: block; max-width: 100%; }
 
 /* ---------- colour themes (lighting gels) ---------- */
 [data-theme="masala"] {
+  --alt: #fff1e3; --alt-ink: #1d0b33; --alt-ink-2: #4a2d63;
   --paper: #ff5fa2; --paper-2: #ff8cc0; --ink: #1d0b33; --ink-2: #3a1660;
   --red: #00d2c3; --on-red: #1d0b33;
   --sun: #ffe14d; --ray: rgb(255 225 77 / 0.6);
@@ -312,6 +314,7 @@ img { display: block; max-width: 100%; }
   --films-bg: #1d0b33; --films-fg: #ffe1ef; --card: rgb(255 255 255 / 0.06); --card-line: rgb(255 95 162 / 0.5);
 }
 [data-theme="doordarshan"] {
+  --alt: #f7ecd2; --alt-ink: #10302f; --alt-ink-2: #3d5c59;
   --paper: #0f6e6b; --paper-2: #0b5552; --ink: #fff1d6; --ink-2: #cfe9e1;
   --red: #f2542d; --on-red: #fff1d6;
   --sun: #f6c445; --ray: rgb(246 196 69 / 0.45);
@@ -320,6 +323,7 @@ img { display: block; max-width: 100%; }
   --films-bg: #082f2e; --films-fg: #fff1d6; --card: rgb(255 255 255 / 0.05); --card-line: rgb(246 196 69 / 0.45);
 }
 [data-theme="neon"] {
+  --alt: #241548; --alt-ink: #f4f0ff; --alt-ink-2: #c3b8ea;
   --paper: #170b33; --paper-2: #2a1757; --ink: #f4f0ff; --ink-2: #c3b8ea;
   --red: #ff2e88; --on-red: #fff;
   --sun: #c6ff3d; --ray: rgb(45 226 230 / 0.5);
@@ -616,3 +620,9 @@ body, .films, .showreel, .gallery, .motto, .num, .ticket { transition: backgroun
   .credits-window { overflow: auto; }
   .credits-roll { animation: none; }
 }
+
+/* Section surfaces: cream "alt" and yellow "sunny" break up the theme colour.
+   They re-point the base tokens, so every component inside follows. */
+.alt { --paper: var(--alt); --ink: var(--alt-ink); --ink-2: var(--alt-ink-2); background-color: var(--paper); color: var(--ink); }
+.sunny { --paper: var(--chip); --ink: var(--on-chip); --ink-2: var(--on-chip); background-color: var(--paper); color: var(--ink); }
+.sunny .faders { box-shadow: 8px 8px 0 var(--red); }
