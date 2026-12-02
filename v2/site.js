@@ -150,3 +150,47 @@ if (video) {
     else video.pause();
   }, { threshold: 0.35 }).observe(video);
 }
+
+// ---------- swipe decks (mobile): highlight the centred card, show progress ----------
+for (const deck of $$("[data-swipe]")) {
+  const items = [...deck.children];
+  const count = document.createElement("p");
+  count.className = "swipe-count";
+  count.setAttribute("aria-hidden", "true");
+  count.innerHTML = `<span>1 / ${items.length}</span><i></i><b>swipe →</b>`;
+  deck.after(count);
+  const mark = (i) => {
+    items.forEach((li, k) => li.classList.toggle("cur", k === i));
+    count.querySelector("span").textContent = `${i + 1} / ${items.length}`;
+    count.querySelector("i").style.setProperty("--p", `${((i + 1) / items.length) * 100}%`);
+  };
+  mark(0);
+  let raf = 0;
+  deck.addEventListener("scroll", () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const mid = deck.getBoundingClientRect().left + deck.clientWidth / 2;
+      let best = 0;
+      let bestD = Infinity;
+      items.forEach((li, k) => {
+        const r = li.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - mid);
+        if (d < bestD) { bestD = d; best = k; }
+      });
+      mark(best);
+    });
+  }, { passive: true });
+}
+
+// ---------- meme stickers: tap for a different face ----------
+const faces = ["calm", "laugh", "shock"];
+for (const h of $$(".meme-head")) {
+  h.addEventListener("click", () => {
+    const next = faces[(faces.indexOf(h.dataset.face) + 1) % faces.length];
+    h.dataset.face = next;
+    h.querySelector("img").src = `/media/head-${next}.webp`;
+    h.classList.remove("wiggle");
+    void h.offsetWidth;
+    h.classList.add("wiggle");
+  });
+}

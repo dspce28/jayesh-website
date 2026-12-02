@@ -19,6 +19,8 @@ const LINES = {
     "Arre, lighting set ki thi maine!",
     "Rolling… sound… pull mat karo!",
     "Director ka chehra hai, rubber band nahi.",
+    "Bade bade deshon mein aisi chhoti chhoti pulls hoti rehti hain, Senorita.",
+    "Mogambo… thoda sa khush hua.",
   ],
   strong: [
     "CUT! CUT! Retake!",
@@ -33,6 +35,10 @@ const LINES = {
     "Bas karo, poster ke liye face chahiye!",
     "Ye shot festival mein jayega, pakka.",
     "Beard is not in the edit, please.",
+    "Ye face mujhe de de, Thakur!",
+    "Kitne take the? …Kitne?!",
+    "Pushpa, I hate retakes!",
+    "Jhukega nahi saala… stretch hoga!",
   ],
   tense: [
     "Last warning. Agle take pe pack-up.",
@@ -41,12 +47,16 @@ const LINES = {
     "Mera BP ab colour grade ho raha hai.",
     "Ek aur pull, aur main walk-out karunga.",
     "Assistant! Meri chai lao, abhi!",
+    "Jo darr gaya, samjho pack-up ho gaya.",
+    "Tareekh pe tareekh… take pe take!",
   ],
   back: [
     "Okay okay. Take 2. Rolling!",
     "Chai ho gayi. Ab pyaar se, haan?",
     "Fresh face, fresh take.",
     "Makeup touch-up done. Action!",
+    "Mogambo khush hua!",
+    "Picture abhi baaki hai, mere dost!",
   ],
 };
 
@@ -280,6 +290,11 @@ function start(gl) {
       ready = true;
       loaded();
       setTimeout(() => say("Pull my face. Dekhte hain kitna patience hai."), 900);
+      // Nobody has touched him for a while: Sholay to the rescue.
+      const startTakes = takes;
+      setTimeout(() => {
+        if (takes === startTakes && visible && state === "idle") say("Itna sannata kyun hai bhai? Kheencho na!", 2600);
+      }, 14000);
       return Promise.all(["laugh", "shock"].map((k) => loadImage(EXPRESSIONS[k]).then((im) => (tex[k] = upload(im)))));
     })
     .catch(() => { canvas.remove(); document.documentElement.classList.remove("webgl"); loaded(); });

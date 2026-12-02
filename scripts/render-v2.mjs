@@ -29,6 +29,26 @@ const tape = (items, cls) => {
   return `<div class="tape ${cls}" aria-hidden="true"><div class="tape-track">${row}${row}</div></div>`;
 };
 
+
+// ---------- meme stickers: his cut-out head + a prop drawn in SVG + a filmy line ----------
+const PROPS = {
+  shades: `<svg class="prop prop-shades" viewBox="0 0 120 26" aria-hidden="true"><path d="M0 2h120v6h-6v4h-6v6h-6v4H76v-4h-6v-6h-6V8H56v4h-6v6h-6v4H24v-4h-6v-6h-6V8H0z" fill="#111"/><path d="M24 8h6v4h-6zm6 4h6v4h-6zM82 8h6v4h-6zm6 4h6v4h-6z" fill="#fff"/></svg>`,
+  beret: `<svg class="prop prop-beret" viewBox="0 0 120 50" aria-hidden="true"><ellipse cx="60" cy="32" rx="56" ry="16" fill="#e0442e" stroke="#111" stroke-width="4"/><ellipse cx="54" cy="24" rx="44" ry="14" fill="#e0442e" stroke="#111" stroke-width="4"/><rect x="56" y="2" width="6" height="12" rx="3" fill="#111"/></svg>`,
+  megaphone: `<svg class="prop prop-mega" viewBox="0 0 90 70" aria-hidden="true"><path d="M10 26h14l44-22v62L24 44H10z" fill="#ffe14d" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M18 44l8 20h10l-6-20" fill="#111"/><path d="M76 22c6 6 6 20 0 26M84 14c10 10 10 32 0 42" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg>`,
+  popcorn: `<svg class="prop prop-popcorn" viewBox="0 0 80 90" aria-hidden="true"><circle cx="20" cy="24" r="11" fill="#fff6d6" stroke="#111" stroke-width="3"/><circle cx="38" cy="16" r="12" fill="#fff6d6" stroke="#111" stroke-width="3"/><circle cx="56" cy="22" r="11" fill="#fff6d6" stroke="#111" stroke-width="3"/><path d="M8 30h64l-8 56H16z" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M22 30l4 56M40 30v56M58 30l-4 56" stroke="#e0442e" stroke-width="7"/></svg>`,
+  clapper: `<svg class="prop prop-clapper" viewBox="0 0 90 70" aria-hidden="true"><rect x="6" y="24" width="78" height="42" rx="4" fill="#111"/><path d="M6 24l74-18 4 14-74 18z" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M20 20l8 10M38 16l8 10M56 11l8 10" stroke="#111" stroke-width="6"/><text x="45" y="54" fill="#fff" font-size="13" font-family="Arial Black,Arial" text-anchor="middle">TAKE 99</text></svg>`,
+};
+const meme = (face, prop, text, cls = "") => `<figure class="meme ${cls}" data-reveal>
+          <span class="meme-head" data-face="${face}"><img src="/media/head-${face}.webp" alt="" width="300" height="318" loading="lazy" />${prop ? PROPS[prop] : ""}</span>
+          <figcaption class="meme-bubble">${esc(text)}</figcaption>
+        </figure>`;
+// Section header with a sticker beside the heading.
+const head = (kicker, id, title, m) => `<div class="sec-head">
+        <div><p class="kicker">${kicker}</p>
+        <h2 id="${id}">${title}</h2></div>
+        ${m}
+      </div>`;
+
 const clipFiles = ["ja-ident", "juth-field", "sa-skydive", "ad-fire", "story-office", "sculptor-class", "sa-bridge"];
 const v1 = c.timeline.tracks.find((t) => t.name === "V1").clips.map((cl) => cl[2]);
 const showreel = clipFiles.map((f, i) => ({ label: v1[i] ?? f, base: `${CLASSIC}/monitor/clips/${f}` }));
@@ -56,6 +76,7 @@ const html = `
         <p class="kicker">Meet the director</p>
         <h2 id="about-title">${esc(c.about.heading)}</h2>
         ${c.about.body.map((p) => `<p>${esc(p)}</p>`).join("\n        ")}
+        ${meme("calm", "shades", "Rishte mein toh hum aapke director lagte hain. Naam hai… Jayesh Bhai!", "meme-inline")}
       </div>
       <div class="credits" data-reveal>
         <p class="credits-head">Credits roll <span aria-hidden="true">▼</span></p>
@@ -70,9 +91,8 @@ const html = `
     </section>
 ${squiggle()}
     <section class="services alt" id="work" aria-labelledby="services-title">
-      <p class="kicker">Services</p>
-      <h2 id="services-title">Kya kya karte hain <span>Jayesh Bhai?</span></h2>
-      <ul class="tickets">
+      ${head("Services", "services-title", "Kya kya karte hain <span>Jayesh Bhai?</span>", meme("laugh", "beret", "Hum jahan khade hote hain, shoot wahin se shuru hota hai."))}
+      <ul class="tickets swipe" data-swipe>
         ${c.services
           .map(
             (s, i) => `<li class="ticket" data-reveal style="--r:${tilt(i)}deg; --d:${i * 60}ms">
@@ -107,9 +127,8 @@ ${squiggle()}
     </section>
 
     <section class="films" id="films" aria-labelledby="films-title">
-      <p class="kicker">Films &amp; work</p>
-      <h2 id="films-title">Picture abhi <span>baaki hai</span></h2>
-      <ul class="reel">
+      ${head("Films &amp; work", "films-title", "Picture abhi <span>baaki hai</span>", meme("calm", "popcorn", "Babumoshai, film badi honi chahiye… lambi nahi!"))}
+      <ul class="reel swipe" data-swipe>
         ${c.projects
           .map(
             (p, i) => `<li data-reveal style="--d:${i * 70}ms">
@@ -128,9 +147,8 @@ ${squiggle()}
     </section>
 
     <section class="awards alt" id="awards" aria-labelledby="awards-title">
-      <p class="kicker">Awards, selections &amp; press</p>
-      <h2 id="awards-title">Trophy wala <span>shelf</span></h2>
-      <ul class="shelf">
+      ${head("Awards, selections &amp; press", "awards-title", "Trophy wala <span>shelf</span>", meme("shock", "", "Arre o Sambha! Kitne inaam rakhe hain sarkar ne hum par?"))}
+      <ul class="shelf swipe" data-swipe>
         ${c.recognition
           .map(
             (r, i) => `<li data-reveal style="--r:${tilt(i, 2.5)}deg; --d:${i * 60}ms">
@@ -147,8 +165,7 @@ ${squiggle()}
     </section>
 ${squiggle()}
     <section class="journey" id="journey" aria-labelledby="journey-title">
-      <p class="kicker">Journey</p>
-      <h2 id="journey-title">Stage se <span>screen tak</span></h2>
+      ${head("Journey", "journey-title", "Stage se <span>screen tak</span>", meme("calm", "beret", "Jayesh Adhikari… poora naam. Theatre se aaya hoon."))}
       <ol class="road">
         ${c.journey
           .map(
@@ -163,8 +180,7 @@ ${squiggle()}
     </section>
 
     <section class="gallery" id="gallery" aria-labelledby="gallery-title">
-      <p class="kicker">Behind the scenes</p>
-      <h2 id="gallery-title">Set ki <span>yaadein</span></h2>
+      ${head("Behind the scenes", "gallery-title", "Set ki <span>yaadein</span>", meme("laugh", "shades", "Bade bade sets pe aisi chhoti chhoti photos hoti rehti hain, Senorita!"))}
       <div class="tabs" role="toolbar" aria-label="Filter photos">
         ${c.galleryChapters
           .map((g, i) => `<button type="button" data-chapter="${g.id}" aria-pressed="${i === 0}">${esc(g.label)} <small>${g.id === "all" ? c.gallery.length : c.gallery.filter((x) => x.chapter === g.id).length}</small></button>`)
@@ -189,6 +205,7 @@ ${squiggle()}
         <p class="kicker">Tools</p>
         <h2 id="kit-title">Edit suite ke <span>hathiyaar</span></h2>
         <p>The tools he cuts, grades, animates and mixes with.</p>
+        ${meme("calm", "shades", "Mere paas Premiere hai, Resolve hai, After Effects hai… tumhare paas kya hai?", "meme-inline")}
       </div>
       <ul class="faders">
         ${c.tools
@@ -205,8 +222,7 @@ ${squiggle()}
     </section>
 
     <section class="process alt" aria-labelledby="process-title">
-      <p class="kicker">How it works</p>
-      <h2 id="process-title">Film kaise <span>banegi?</span></h2>
+      ${head("How it works", "process-title", "Film kaise <span>banegi?</span>", meme("shock", "megaphone", "Deadline miss karna mushkil hi nahi… namumkin hai!"))}
       <div class="process-grid">
         <ol class="shots">
           ${c.steps
@@ -223,8 +239,7 @@ ${squiggle()}
     </section>
 
     <section class="faq" aria-labelledby="faq-title">
-      <p class="kicker">FAQ</p>
-      <h2 id="faq-title">Sawaal? <span>Jawaab!</span></h2>
+      ${head("FAQ", "faq-title", "Arre… but… <span>kaise…?</span>", meme("laugh", "clapper", "Itna sannata kyun hai bhai? Poochho na!"))}
       <div class="qa">
         ${c.faq.map((f) => `<details data-reveal><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("\n        ")}
       </div>
@@ -243,7 +258,9 @@ ${squiggle()}
         <text><textPath href="#ring">BOOK JAYESH BHAI ✦ ROLL CAMERA ✦ BOOK JAYESH BHAI ✦ ROLL CAMERA ✦</textPath></text>
         <text x="100" y="114" text-anchor="middle" class="spin-mid">🎬</text>
       </svg>
-      <h2 id="contact-title">Lights. Camera. <span>Aapka brief!</span></h2>
+      <p class="kicker">Contact</p>
+      <h2 id="contact-title">Chai pe <span>charcha karein?</span></h2>
+      ${meme("laugh", "megaphone", "Pushpa, I hate waiting. Abhi WhatsApp karo!", "meme-inline")}
       <p>Ad film, corporate film, short film or reels. Tell Jayesh Bhai what you need and he'll come back with a plan and a clear quote.</p>
       <div class="cta">
         <a class="btn primary" href="${wa("Hi Jayesh Bhai, I want to book a shoot.")}" target="_blank" rel="noopener">WhatsApp ${esc(c.contact.phone)}</a>
