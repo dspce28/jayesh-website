@@ -3,7 +3,10 @@
 // position, is smoothed against its neighbours, and is pulled toward the drag
 // while you hold it. Plain WebGL; no library.
 
-const EXPRESSIONS = { calm: "/media/calm.webp", laugh: "/media/laugh.webp", shock: "/media/shock.webp" };
+// Faces, all the same framing so a swap never jumps. Loaded in this order:
+// the ones a first pull needs come first.
+const FACES = ["calm", "ouch", "laugh", "shock", "angry", "blink", "wink", "smug", "dizzy", "cry", "tongue"];
+const EXPRESSIONS = Object.fromEntries(FACES.map((f) => [f, `/media/${f}.webp`]));
 
 const LINES = {
   light: [
@@ -49,6 +52,24 @@ const LINES = {
     "Assistant! Meri chai lao, abhi!",
     "Jo darr gaya, samjho pack-up ho gaya.",
     "Tareekh pe tareekh… take pe take!",
+  ],
+  cry: [
+    "Pushpa, I hate tears…",
+    "Itna dard? Ye toh emotional scene ban gaya.",
+    "Mere aansu bhi slow-motion mein girte hain.",
+    "Kuch kuch hota hai… dard hota hai!",
+  ],
+  dizzy: [
+    "Duniya gol hai… aur ghoom rahi hai!",
+    "Kitne taare! Ye toh poori star cast hai.",
+    "Chakkar aa rahe hain… cut bolo, cut!",
+    "Ab toh 360° shot ho gaya.",
+  ],
+  tap: [
+    "Hehe, gudgudi mat karo!",
+    "Wink wink. Booking ke liye WhatsApp karo.",
+    "Bas itna hi? Zor se kheencho na!",
+    "Ek tap = ek take. Chalo.",
   ],
   back: [
     "Okay okay. Take 2. Rolling!",
@@ -334,19 +355,31 @@ function start(gl) {
       setTimeout(() => {
         if (takes === startTakes && visible && state === "idle") say("Itna sannata kyun hai bhai? Kheencho na!", 2600);
       }, 14000);
-      const rest = Object.keys(EXPRESSIONS).filter((k) => k !== "calm");
-      return Promise.all(rest.map((k) => loadImage(EXPRESSIONS[k]).then((im) => (tex[k] = upload(im))).catch(() => {})));
+      // One at a time, in FACES order, so the faces a first pull needs arrive first.
+      return FACES.slice(1).reduce((chain, k) => chain.then(() => loadImage(EXPRESSIONS[k]).then((im) => (tex[k] = upload(im))).catch(() => {})), Promise.resolve());
     })
     .catch(() => { canvas.remove(); document.documentElement.classList.remove("webgl"); loaded(); });
 
   // ---------- expression crossfade ----------
-  let face = "calm", prevFace = "calm", fade = 1, faceTimer = 0;
-  function setFace(name, holdMs = 0) {
+  let face = "calm", prevFace = "calm", fade = 1, fadeTime = 0.14, faceTimer = 0;
+  function setFace(name, holdMs = 0, xfade = 0.14) {
+    if (!tex[name]) name = name === "ouch" || name === "angry" ? "shock" : "calm"; // until it has loaded
     if (!tex[name]) name = "calm";
     clearTimeout(faceTimer);
-    if (name !== face) { prevFace = face; face = name; fade = 0; }
+    if (name !== face) { prevFace = face; face = name; fade = 0; fadeTime = xfade; }
     if (holdMs) faceTimer = setTimeout(() => setFace("calm"), holdMs);
   }
+  const pickFace = (...names) => names[(Math.random() * names.length) | 0];
+  // He blinks every few seconds while resting.
+  (function blink() {
+    setTimeout(() => {
+      if (face === "calm" && state === "idle" && !grabbing && tex.blink) {
+        setFace("blink", 0, 0.05);
+        setTimeout(() => face === "blink" && setFace("calm", 0, 0.07), 130);
+      }
+      blink();
+    }, 2600 + Math.random() * 3400);
+  })();
 
   // ---------- layout ----------
   // The canvas is larger than the stage; the face is sized and centred on the stage.
@@ -441,7 +474,9 @@ function start(gl) {
     }
     drag.x = dx; drag.y = dy;
     pull = Math.min(1, Math.hypot(dx, dy) / MAX_PULL);
-    if (pull > 0.3 && face !== "shock") setFace("shock");
+    // Being pulled hurts; a really hard pull is a shock.
+    const want = pull > 0.85 ? "shock" : pull > 0.25 ? "ouch" : face;
+    if (want !== face) setFace(want);
   });
   const release = (e) => {
     if (!grabbing || (e && e.pointerId !== pointerId)) return;
@@ -468,20 +503,33 @@ function start(gl) {
   });
 
   function react(s) {
-    if (s < 0.02) { setFace("laugh", 900); return; } // a tap is a tickle
+    if (s < 0.02) { // a tap is a tickle
+      setFace(pickFace("wink", "tongue", "laugh"), 1100);
+      if (Math.random() < 0.5) say(line("tap"), 1500);
+      return;
+    }
     countTake();
     patience = Math.min(1, patience + 0.07 + 0.14 * s);
     renderPatience();
     if (patience >= 1) { burst(); return; }
-    if (patience > 0.65) { setFace("shock", 1600); say(line("tense")); }
-    else if (s > 0.5) { setFace("shock", 700); setTimeout(() => state === "idle" && setFace("laugh", 1500), 700); say(line("strong")); }
-    else { setFace("laugh", 1700); say(line("light")); }
+    if (patience > 0.65) {
+      if (Math.random() < 0.35) { setFace("cry", 2000); say(line("cry"), 2000); }
+      else { setFace("angry", 1700); say(line("tense")); }
+    } else if (s > 0.8) {
+      setFace("dizzy", 1800); say(line("dizzy"), 1900);
+    } else if (s > 0.5) {
+      setFace("shock", 650);
+      setTimeout(() => state === "idle" && setFace(pickFace("laugh", "smug"), 1400), 650);
+      say(line("strong"));
+    } else {
+      setFace(pickFace("laugh", "smug", "laugh", "tongue"), 1700); say(line("light"));
+    }
   }
 
   // ---------- the blow-up ----------
   function burst() {
     state = "swell"; stateT = 0;
-    setFace("shock");
+    setFace("angry");
     say("BAS! PACK-UP!", 1200);
   }
   function explode() {
@@ -573,7 +621,7 @@ function start(gl) {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
     stateT += dt;
-    fade = Math.min(1, fade + dt / 0.14);
+    fade = Math.min(1, fade + dt / fadeTime);
 
     let shakeX = 0;
     if (state === "swell") {
