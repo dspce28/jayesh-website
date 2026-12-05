@@ -61,15 +61,13 @@ const LINES = {
 };
 
 // Feel. Units are "face widths" and seconds.
-const N = 64; // grid resolution
-const STEP = 1 / 200; // fixed physics step
-const K_HOME = 55; // spring back to rest
-const DAMP = 3.2; // low damping = overshoot and jiggle
-const K_NEIGH = 420; // neighbour smoothing (makes it rubbery)
-const K_GRAB = 1400; // how hard the drag holds
-const DAMP_GRAB = 30;
-const SIGMA = 0.12; // size of the grabbed patch
+const N = 48; // grid resolution of the bust surface
+const STEP = 1 / 120; // fixed physics step
 const MAX_PULL = 0.55;
+const CAM = 3.0; // camera distance for the perspective
+// Springs tuned to settle with one soft overshoot: premium, not wobbly.
+const K_TURN = 70, C_TURN = 12;
+const K_PINCH = 140, C_PINCH = 21;
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -168,33 +166,49 @@ function fallback() {
   });
 }
 
-// ---------- WebGL ----------
+// ---------- WebGL: a lit 3D bust ----------
+// The cut-out portrait is wrapped on a curved surface (rounded head, nose,
+// shoulders), rotated in 3D with perspective, and lit from the top left with
+// a rim light in the theme colour. Pulling turns the head toward your finger,
+// stretches it a little and pinches the spot you hold; letting go springs it
+// back. Expressions crossfade on top.
 function start(gl) {
   document.documentElement.classList.add("webgl");
   canvas.style.touchAction = "pan-y";
 
   const vs = `
-    attribute vec2 aPos; attribute vec2 aUV;
-    uniform vec2 uRes; varying vec2 vUV;
-    void main() { vUV = aUV; gl_Position = vec4(aPos / (uRes * 0.5), 0.0, 1.0); }`;
+    attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aNrm;
+    uniform vec2 uRes;
+    varying vec2 vUV; varying vec3 vN;
+    void main() {
+      vUV = aUV; vN = aNrm;
+      gl_Position = vec4(aPos.xy / (uRes * 0.5), 0.5 - aPos.z * 0.4, 1.0);
+    }`;
   const fs = `
     precision mediump float;
     uniform sampler2D uA; uniform sampler2D uB; uniform float uMix; uniform float uFlush;
-    varying vec2 vUV;
+    uniform vec3 uRim; uniform vec3 uLight;
+    varying vec2 vUV; varying vec3 vN;
     void main() {
       vec4 c = mix(texture2D(uA, vUV), texture2D(uB, vUV), uMix);
-      vec3 rgb = c.rgb / max(c.a, 0.0001);
+      if (c.a < 0.01) discard;
+      vec3 rgb = c.rgb / c.a;
       float skin = clamp(1.0 - (rgb.b - rgb.r) * 4.0, 0.0, 1.0) * smoothstep(0.12, 0.35, rgb.r);
       vec3 red = vec3(min(1.0, rgb.r * 1.05 + 0.2), rgb.g * 0.58, rgb.b * 0.52);
       rgb = mix(rgb, red, uFlush * skin * 0.85);
+      vec3 n = normalize(vN);
+      float lam = max(dot(n, uLight), 0.0);
+      float spec = pow(max(dot(reflect(-uLight, n), vec3(0.0, 0.0, 1.0)), 0.0), 26.0);
+      float rim = pow(1.0 - max(n.z, 0.0), 2.2);
+      rgb = rgb * (0.8 + 0.3 * lam) + spec * 0.14 + uRim * rim * 0.55;
       gl_FragColor = vec4(rgb * c.a, c.a);
     }`;
-  const compile = (type, src) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
+  const compile = (type, s) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, s);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
   };
   const prog = gl.createProgram();
   gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
@@ -202,32 +216,43 @@ function start(gl) {
   gl.linkProgram(prog);
   gl.useProgram(prog);
   const loc = (n) => gl.getUniformLocation(prog, n);
-  const uRes = loc("uRes"), uMix = loc("uMix"), uFlush = loc("uFlush");
+  const uRes = loc("uRes"), uMix = loc("uMix"), uFlush = loc("uFlush"), uRim = loc("uRim"), uLight = loc("uLight");
   gl.uniform1i(loc("uA"), 0);
   gl.uniform1i(loc("uB"), 1);
+  {
+    const l = [-0.45, 0.55, 0.7], m = Math.hypot(...l);
+    gl.uniform3f(uLight, l[0] / m, l[1] / m, l[2] / m);
+  }
 
-  // Grid: rest positions in face widths, centred; y up.
+  // ---------- the bust surface ----------
+  // Face coordinates: x right, y up, centred, in face widths. Measured on the
+  // cut-out: head centre (0, 0.2), eyes at y 0.17, nose tip at y 0.09.
   const count = N * N;
-  const rest = new Float32Array(count * 2);
+  const rest = new Float32Array(count * 3);
   const uv = new Float32Array(count * 2);
-  const stiff = new Float32Array(count);
+  const headW = new Float32Array(count); // 1 on the head, 0 on the shoulders
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
       const k = j * N + i;
       const x = i / (N - 1) - 0.5;
       const y = 0.5 - j / (N - 1);
-      rest[k * 2] = x;
-      rest[k * 2 + 1] = y;
+      const e = 1 - (x / 0.27) ** 2 - ((y - 0.2) / 0.31) ** 2;
+      const head = e > 0 ? 0.17 * Math.sqrt(e) : 0;
+      const nose = 0.04 * Math.exp(-(x * x + (y - 0.09) ** 2) / (2 * 0.035 * 0.035));
+      const body = 0.09 * Math.max(0, 1 - (x / 0.56) ** 2) * (y < 0.02 ? 1 : Math.max(0, 1 - (y - 0.02) / 0.1));
+      rest[k * 3] = x;
+      rest[k * 3 + 1] = y;
+      rest[k * 3 + 2] = Math.max(head + nose, body);
       uv[k * 2] = i / (N - 1);
       uv[k * 2 + 1] = j / (N - 1);
-      // Shoulders rest on the desk, so the bottom rows barely move.
-      stiff[k] = K_HOME * (1 + 8 * Math.max(0, -0.32 - y) / 0.18);
+      const t = Math.min(1, Math.max(0, (y + 0.12) / 0.17));
+      headW[k] = t * t * (3 - 2 * t);
     }
   }
-  const disp = new Float32Array(count * 2);
-  const vel = new Float32Array(count * 2);
-  const weight = new Float32Array(count);
-  const pos = new Float32Array(count * 2);
+  const pinchW = new Float32Array(count);
+  const pos = new Float32Array(count * 3); // transformed, in face widths
+  const scr = new Float32Array(count * 3); // projected, in CSS pixels
+  const nrm = new Float32Array(count * 3);
 
   const idx = new Uint16Array((N - 1) * (N - 1) * 6);
   let p = 0;
@@ -244,19 +269,33 @@ function start(gl) {
     gl.bufferData(target, data, usage);
     return b;
   };
-  const posBuf = buf(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
-  const aPos = gl.getAttribLocation(prog, "aPos");
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-  buf(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
-  const aUV = gl.getAttribLocation(prog, "aUV");
-  gl.enableVertexAttribArray(aUV);
-  gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
+  const attr = (name, size, buffer) => {
+    const l = gl.getAttribLocation(prog, name);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.enableVertexAttribArray(l);
+    gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0);
+  };
+  const posBuf = buf(gl.ARRAY_BUFFER, scr, gl.DYNAMIC_DRAW);
+  attr("aPos", 3, posBuf);
+  attr("aUV", 2, buf(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW));
+  const nrmBuf = buf(gl.ARRAY_BUFFER, nrm, gl.DYNAMIC_DRAW);
+  attr("aNrm", 3, nrmBuf);
   buf(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
 
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+
+  // Rim light follows the lighting gel.
+  const rimColor = () => {
+    const c = getComputedStyle(document.documentElement).getPropertyValue("--red").trim() || "#e0442e";
+    const m = c.match(/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i);
+    if (m) gl.uniform3f(uRim, parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255);
+  };
+  rimColor();
+  new MutationObserver(rimColor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   // ---------- textures ----------
   const tex = {};
@@ -295,7 +334,8 @@ function start(gl) {
       setTimeout(() => {
         if (takes === startTakes && visible && state === "idle") say("Itna sannata kyun hai bhai? Kheencho na!", 2600);
       }, 14000);
-      return Promise.all(["laugh", "shock"].map((k) => loadImage(EXPRESSIONS[k]).then((im) => (tex[k] = upload(im)))));
+      const rest = Object.keys(EXPRESSIONS).filter((k) => k !== "calm");
+      return Promise.all(rest.map((k) => loadImage(EXPRESSIONS[k]).then((im) => (tex[k] = upload(im))).catch(() => {})));
     })
     .catch(() => { canvas.remove(); document.documentElement.classList.remove("webgl"); loaded(); });
 
@@ -333,10 +373,13 @@ function start(gl) {
   let grabbing = false, pointerId = null;
   const origin = { x: 0, y: 0 };
   const drag = { x: 0, y: 0 };
+  const hover = { x: 0, y: 0, on: false };
   let pull = 0; // 0..1, strength of the current or last pull
   let state = "idle"; // idle | swell | gone | pop
   let stateT = 0;
-  let lean = 0, leanV = 0;
+  // Spring state: head yaw / pitch / roll (radians), pinch offset, stretch.
+  const turn = { yaw: 0, pitch: 0, roll: 0, vy: 0, vp: 0, vr: 0 };
+  const pinch = { x: 0, y: 0, vx: 0, vy: 0 };
   let scale = 1, yOff = 0, yOffV = 0;
 
   const toFace = (clientX, clientY) => {
@@ -351,11 +394,11 @@ function start(gl) {
     const v = Math.min(127, Math.max(0, ((0.5 - f.y) * 128) | 0));
     return alphaMap[(v * 128 + u) * 4 + 3] > 80;
   };
-
   function grab(f) {
+    const s2 = 2 * 0.11 * 0.11;
     for (let k = 0; k < count; k++) {
-      const dx = rest[k * 2] - f.x, dy = rest[k * 2 + 1] - f.y;
-      weight[k] = Math.exp(-(dx * dx + dy * dy) / (2 * SIGMA * SIGMA));
+      const dx = rest[k * 3] - f.x, dy = rest[k * 3 + 1] - f.y;
+      pinchW[k] = Math.exp(-(dx * dx + dy * dy) / s2);
     }
   }
 
@@ -379,6 +422,15 @@ function start(gl) {
     pull = 0;
     grab(f);
   });
+  // His head follows the cursor when you're just hovering nearby.
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const f = toFace(e.clientX, e.clientY);
+    hover.x = Math.max(-1, Math.min(1, f.x / 0.9));
+    hover.y = Math.max(-1, Math.min(1, (f.y - 0.15) / 0.9));
+    hover.on = true;
+  }, { passive: true });
+  document.addEventListener("pointerleave", () => { hover.on = false; });
   canvas.addEventListener("pointermove", (e) => {
     if (!grabbing || e.pointerId !== pointerId) return;
     let dx = (e.clientX - origin.x) / S, dy = -(e.clientY - origin.y) / S;
@@ -389,34 +441,29 @@ function start(gl) {
     }
     drag.x = dx; drag.y = dy;
     pull = Math.min(1, Math.hypot(dx, dy) / MAX_PULL);
-    if (pull > 0.5 && face !== "shock") setFace("shock");
+    if (pull > 0.3 && face !== "shock") setFace("shock");
   });
   const release = (e) => {
     if (!grabbing || (e && e.pointerId !== pointerId)) return;
     grabbing = false;
     canvas.classList.remove("grabbing");
+    // A flick: carry the pull's momentum into the spring.
+    turn.vy += drag.x * 3;
+    turn.vp += -drag.y * 2;
     react(pull);
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("lostpointercapture", release);
 
-  // Arrow keys each yank a different part.
-  const KEYS = {
-    ArrowLeft: { at: [-0.16, 0.12], kick: [-2.6, 0] },
-    ArrowRight: { at: [0.16, 0.12], kick: [2.6, 0] },
-    ArrowUp: { at: [0, 0.36], kick: [0, 2.8] },
-    ArrowDown: { at: [0, -0.06], kick: [0, -2.4] },
-  };
+  // Arrow keys turn his head.
+  const KEYS = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] };
   canvas.addEventListener("keydown", (e) => {
     const k = KEYS[e.key];
     if (!k || !ready || state !== "idle") return;
     e.preventDefault();
-    grab({ x: k.at[0], y: k.at[1] });
-    for (let i = 0; i < count; i++) {
-      vel[i * 2] += k.kick[0] * weight[i];
-      vel[i * 2 + 1] += k.kick[1] * weight[i];
-    }
+    turn.vy += k[0];
+    turn.vp += k[1];
     react(0.45);
   });
 
@@ -474,7 +521,8 @@ function start(gl) {
       renderPatience();
       state = "pop"; stateT = 0;
       scale = 1; yOff = -1.05; yOffV = 0;
-      disp.fill(0); vel.fill(0);
+      Object.assign(turn, { yaw: 0, pitch: 0, roll: 0, vy: 0, vp: 0, vr: 0 });
+      Object.assign(pinch, { x: 0, y: 0, vx: 0, vy: 0 });
       setFace("laugh", 1800);
       setTimeout(() => say(line("back")), 350);
     }, 1000);
@@ -482,35 +530,31 @@ function start(gl) {
 
   sign.addEventListener("animationend", () => sign.classList.remove("hide"));
 
-  // ---------- simulation ----------
+  // ---------- springs ----------
+  let idleT = 0;
   function step(dt) {
-    for (let k = 0; k < count; k++) {
-      const i = k % N, j = (k / N) | 0;
-      const x2 = k * 2, y2 = x2 + 1;
-      let sx = 0, sy = 0, n = 0;
-      if (i > 0) { sx += disp[x2 - 2]; sy += disp[y2 - 2]; n++; }
-      if (i < N - 1) { sx += disp[x2 + 2]; sy += disp[y2 + 2]; n++; }
-      if (j > 0) { sx += disp[x2 - 2 * N]; sy += disp[y2 - 2 * N]; n++; }
-      if (j < N - 1) { sx += disp[x2 + 2 * N]; sy += disp[y2 + 2 * N]; n++; }
-      const lx = sx / n - disp[x2], ly = sy / n - disp[y2];
-      let ax = -stiff[k] * disp[x2] - DAMP * vel[x2] + K_NEIGH * lx;
-      let ay = -stiff[k] * disp[y2] - DAMP * vel[y2] + K_NEIGH * ly;
-      if (grabbing) {
-        const w = weight[k];
-        ax += w * (K_GRAB * (drag.x - disp[x2]) - DAMP_GRAB * vel[x2]);
-        ay += w * (K_GRAB * (drag.y - disp[y2]) - DAMP_GRAB * vel[y2]);
-      }
-      vel[x2] += ax * dt; vel[y2] += ay * dt;
+    idleT += dt;
+    let ty, tp, tr, px, py;
+    if (grabbing) {
+      ty = Math.max(-0.5, Math.min(0.5, drag.x * 1.25));
+      tp = Math.max(-0.34, Math.min(0.34, -drag.y * 0.95));
+      tr = -drag.x * 0.22;
+      px = drag.x * 0.1; py = drag.y * 0.1;
+    } else if (hover.on) {
+      ty = hover.x * 0.24; tp = -hover.y * 0.14; tr = -hover.x * 0.04; px = py = 0;
+    } else {
+      ty = Math.sin(idleT * 0.5) * 0.08; tp = Math.sin(idleT * 0.37) * 0.04; tr = 0; px = py = 0;
     }
-    for (let k = 0; k < count * 2; k++) disp[k] += vel[k] * dt;
-
-    // The whole head leans into the pull and wobbles back.
-    const leanTarget = grabbing ? Math.max(-0.22, Math.min(0.22, -drag.x * 0.45)) : 0;
-    leanV += (90 * (leanTarget - lean) - 7 * leanV) * dt;
-    lean += leanV * dt;
+    turn.vy += (K_TURN * (ty - turn.yaw) - C_TURN * turn.vy) * dt;
+    turn.vp += (K_TURN * (tp - turn.pitch) - C_TURN * turn.vp) * dt;
+    turn.vr += (K_TURN * (tr - turn.roll) - C_TURN * turn.vr) * dt;
+    turn.yaw += turn.vy * dt; turn.pitch += turn.vp * dt; turn.roll += turn.vr * dt;
+    pinch.vx += (K_PINCH * (px - pinch.x) - C_PINCH * pinch.vx) * dt;
+    pinch.vy += (K_PINCH * (py - pinch.y) - C_PINCH * pinch.vy) * dt;
+    pinch.x += pinch.vx * dt; pinch.y += pinch.vy * dt;
 
     if (state === "pop") {
-      yOffV += (-120 * yOff - 9 * yOffV) * dt;
+      yOffV += (-120 * yOff - 14 * yOffV) * dt;
       yOff += yOffV * dt;
     }
     if (!grabbing && state === "idle") patience = Math.max(0, patience - 0.035 * dt);
@@ -529,7 +573,7 @@ function start(gl) {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
     stateT += dt;
-    fade = Math.min(1, fade + dt / 0.12);
+    fade = Math.min(1, fade + dt / 0.14);
 
     let shakeX = 0;
     if (state === "swell") {
@@ -540,29 +584,63 @@ function start(gl) {
     } else if (state === "pop" && stateT > 1.6) {
       state = "idle"; yOff = 0;
     }
-    if (state === "gone") { gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (state === "gone") { gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); return; }
 
     // Throttle DOM writes for the slowly decaying bar.
     uiT += dt;
     if (uiT > 0.25) { uiT = 0; renderPatience(); }
 
+    // Pose: the head turns about the neck; the shoulders follow a quarter of it.
     const breathe = state === "idle" ? 1 + 0.006 * Math.sin(now / 520) : 1;
+    const plen = Math.hypot(pinch.x, pinch.y);
+    const stretch = 1 + Math.min(0.07, plen * 0.6); // a hint of stretch along the pull
+    const ux = plen > 1e-4 ? pinch.x / plen : 0, uy = plen > 1e-4 ? pinch.y / plen : 0;
+    const PY = -0.06; // neck pivot height
     for (let k = 0; k < count; k++) {
-      const x2 = k * 2;
-      const rx = rest[x2], ry = rest[x2 + 1];
-      // Bend from the desk up: the top of the head leans most.
-      const h = ry + 0.5;
-      const a = lean * h;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      let x = rx + disp[x2], y = ry + disp[x2 + 1] + 0.5;
-      const bx = x * ca - y * sa, by = x * sa + y * ca;
-      x = (bx * scale + shakeX) * S + cx;
-      y = (by * scale * breathe - 0.5 + yOff) * S + cy;
-      pos[x2] = x;
-      pos[x2 + 1] = y;
+      const k3 = k * 3;
+      const hw = headW[k];
+      let x = rest[k3], y = rest[k3 + 1] - PY, z = rest[k3 + 2];
+      // pinch: the held spot follows the finger and puffs toward the camera
+      const w = pinchW[k];
+      x += pinch.x * w; y += pinch.y * w; z += plen * w * 0.35;
+      // stretch the head along the pull direction
+      if (hw > 0) {
+        const along = (x * ux + y * uy) * (stretch - 1) * hw;
+        x += ux * along; y += uy * along;
+      }
+      const yaw = turn.yaw * (0.25 + 0.75 * hw), pitch = turn.pitch * hw, roll = turn.roll * (0.3 + 0.7 * hw);
+      // roll (z), pitch (x), yaw (y)
+      let c = Math.cos(roll), s = Math.sin(roll);
+      let x1 = x * c - y * s, y1 = x * s + y * c;
+      c = Math.cos(pitch); s = Math.sin(pitch);
+      let y2 = y1 * c - z * s, z2 = y1 * s + z * c;
+      c = Math.cos(yaw); s = Math.sin(yaw);
+      const x3 = x1 * c + z2 * s, z3 = -x1 * s + z2 * c;
+      pos[k3] = (x3 * scale + shakeX);
+      pos[k3 + 1] = ((y2 + PY + 0.5) * scale * breathe - 0.5 + yOff);
+      pos[k3 + 2] = z3 * scale;
+    }
+    // normals from the posed surface, then perspective to pixels
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const k = j * N + i, k3 = k * 3;
+        const l = (i > 0 ? k - 1 : k) * 3, r = (i < N - 1 ? k + 1 : k) * 3;
+        const u = (j > 0 ? k - N : k) * 3, d = (j < N - 1 ? k + N : k) * 3;
+        const ax = pos[r] - pos[l], ay = pos[r + 1] - pos[l + 1], az = pos[r + 2] - pos[l + 2];
+        const bx = pos[u] - pos[d], by = pos[u + 1] - pos[d + 1], bz = pos[u + 2] - pos[d + 2];
+        nrm[k3] = ay * bz - az * by;
+        nrm[k3 + 1] = az * bx - ax * bz;
+        nrm[k3 + 2] = ax * by - ay * bx;
+        const f = CAM / (CAM - pos[k3 + 2]);
+        scr[k3] = pos[k3] * f * S + cx;
+        scr[k3 + 1] = (pos[k3 + 1] * f) * S + cy;
+        scr[k3 + 2] = pos[k3 + 2];
+      }
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, scr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, nrmBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, nrm);
 
     const flush = state === "swell" ? 1 : Math.max(0, Math.min(1, (patience - 0.35) / 0.6));
     gl.uniform1f(uFlush, flush);
@@ -573,7 +651,7 @@ function start(gl) {
     gl.bindTexture(gl.TEXTURE_2D, tex[face] || tex.calm);
 
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
   }
   requestAnimationFrame(draw);
